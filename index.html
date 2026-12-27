@@ -57,7 +57,7 @@ const app=document.getElementById('app'),bn=n=>String(n).replace(/\d/g,d=>'০�
 let save={players:[]};try{save=Object.assign(save,JSON.parse(localStorage.getItem('yty10quiz')))}catch(e){}
 save.players=save.players||[];
 const me=()=>save.players[save.cur];
-const store=()=>{try{localStorage.setItem('yty10quiz',JSON.stringify(save))}catch(e){}};
+const store=()=>{try{localStorage.setItem('yty10quiz',JSON.stringify(save))}catch(e){}queueSync()};
 // প্রতিটি প্রশ্ন: [প্রশ্ন, সঠিক উত্তর, ভুল, ভুল, ভুল] — নতুন প্রশ্ন এভাবেই যোগ করুন
 const data={
 '🕌 ইসলামিক':[
@@ -254,16 +254,48 @@ function say(text,done){hush();const id=sid;let over=false;const end=()=>{if(ove
 try{synth()&&synth().getVoices()}catch(e){}
 const stop=()=>{clearInterval(timer);clearTimeout(wait);hush()};
 function add(tag,text,cls,fn,parent){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;if(fn)e.onclick=fn;(parent||app).appendChild(e);return e}
-function clear(){stop();app.innerHTML='';window.scrollTo(0,0)}
+function clear(){screen++;stop();app.innerHTML='';window.scrollTo(0,0)}
 function face(p,box){const e=document.createElement(p.photo?'img':'div');if(p.photo)e.src=p.photo;else{e.className='av';e.textContent='👤'}box.appendChild(e)}
+// অনলাইন সেরা খেলোয়াড় তালিকা (Firebase)
+const KEY='AIzaSyBJ5D7U5rjJVQwrhAFVA39spif-lXfvhqI';
+const DB='https://firestore.googleapis.com/v1/projects/shimul-quiz-game/databases/(default)/documents/players';
+let online=[],loadedAt=0,netOk=null,screen=0,syncT=null,busy=false;const tokens={};
+async function req(url,opt){const r=await fetch(url,opt);if(!r.ok)throw new Error(r.status);return r.json()}
+async function token(a){const c=tokens[a.uid];if(c&&c.exp>Date.now())return c.t;
+ const j=await req('https://securetoken.googleapis.com/v1/token?key='+KEY,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(a.rt)});
+ tokens[a.uid]={t:j.id_token,exp:Date.now()+3000000};return j.id_token}
+async function signUp(){const j=await req('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key='+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:'{"returnSecureToken":true}'});
+ tokens[j.localId]={t:j.idToken,exp:Date.now()+3000000};return{uid:j.localId,rt:j.refreshToken}}
+const reached=p=>Math.max(p.reached||0,p.best||0,...Object.values(p.run||{}).map(g=>g.n||0));
+const stamp=p=>[p.name,coins(p),p.best||0,reached(p),(p.photo||'').length,(p.photo||'').slice(-24)].join('|');
+function shrink(src){return new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=160;const m=Math.min(im.width,im.height);c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,160,160);ok(c.toDataURL('image/jpeg',.7))};im.onerror=no;im.src=src})}
+async function flush(){if(busy)return queueSync();busy=true;
+ try{for(const a of [...(save.gone||[])]){await req(DB+'/'+a.uid,{method:'DELETE',headers:{Authorization:'Bearer '+await token(a)}});save.gone=save.gone.filter(x=>x.uid!==a.uid);store()}
+  for(const p of save.players){if(!p.share||!p.photo)continue;const now=stamp(p);if(p.sent===now)continue;
+   if(!p.auth){p.auth=await signUp();store()}
+   const int=n=>({integerValue:String(Math.round(n)||0)}),photo=await shrink(p.photo),t=await token(p.auth);if(!p.share||!save.players.includes(p))continue;
+   await req(DB+'/'+p.auth.uid,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({fields:{name:{stringValue:p.name},photo:{stringValue:photo},coins:int(coins(p)),best:int(p.best),reached:int(reached(p))}})});
+   p.sent=now;store()}
+ }catch(e){}finally{busy=false}}
+function queueSync(){clearTimeout(syncT);if((save.gone||[]).length||save.players.some(p=>p.share&&p.photo&&p.sent!==stamp(p)))syncT=setTimeout(flush,1500)}
+async function load(again,age){if(Date.now()-loadedAt<age)return;loadedAt=Date.now();const at=screen;
+ try{await flush();const j=await req(DB+'?pageSize=100&orderBy=coins%20desc');
+  online=(j.documents||[]).map(d=>{const f=d.fields||{},v=k=>+(f[k]&&f[k].integerValue)||0,ph=(f.photo&&f.photo.stringValue)||'';return{uid:d.name.split('/').pop(),name:String((f.name&&f.name.stringValue)||'').slice(0,40),photo:ph.startsWith('data:image/')?ph:'',coins:v('coins'),best:v('best'),reached:v('reached')}});netOk=true}
+ catch(e){netOk=false;if(again!==board)return}
+ if(at===screen)again()}
+function everyone(){const mine=[...save.players.map(p=>p.auth&&p.auth.uid),...(save.gone||[]).map(a=>a.uid)];return[...save.players,...online.filter(o=>!mine.includes(o.uid))]}
+function shareOn(p){p.share=true;p.sent='';save.gone=(save.gone||[]).filter(a=>!p.auth||a.uid!==p.auth.uid);loadedAt=0;store();home()}
+function shareOff(p){p.share=false;p.sent='';if(p.auth)(save.gone=save.gone||[]).push(p.auth);loadedAt=0;store();home()}
+window.addEventListener('online',()=>queueSync());
 const coins=p=>p.coins??p.best??0;
-const ranked=()=>[...save.players].sort((a,b)=>coins(b)-coins(a)||(b.best||0)-(a.best||0));
+const ranked=()=>everyone().sort((a,b)=>coins(b)-coins(a)||(b.best||0)-(a.best||0));
 const rank=p=>ranked().indexOf(p)+1;
 function photoInput(done){const file=add('input','');file.type='file';file.accept='image/*';const note=add('p','গ্যালারি না খুললে ফাইলটা Chrome দিয়ে খুলুন।');file.note=note;
  file.onchange=()=>{const f=file.files[0];if(!f)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=Math.min(512,Math.min(im.width,im.height));const m=Math.min(im.width,im.height);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,c.width,c.height);URL.revokeObjectURL(im.src);done(c.toDataURL('image/jpeg',.9),note)};im.onerror=()=>note.textContent='এই ছবিটা নেওয়া গেল না, অন্য ছবি দিন।';im.src=URL.createObjectURL(f)};return file}
 function home(){if(!me()||!me().photo)return me()?needPhoto():players();clear();add('h1','Shimul Quiz Game');
  const p=me();
  const d=add('div','','bubble');face(p,d);const info=add('div','','',null,d);add('b',p.name,'',null,info);add('p','🪙 '+bn(coins(p))+' কয়েন • স্থান: '+bn(rank(p))+' নম্বর','',null,info);add('p','একবারে সর্বোচ্চ: '+bn(p.best||0),'',null,info);
+ if(p.share===undefined){const a=add('div','','box');add('p','🌐 অনলাইন সেরা খেলোয়াড় তালিকায় যোগ দেবেন? তখন আপনার নাম, ছবি ও স্কোর সবাই দেখতে পাবে।','',null,a);add('button','✅ হ্যাঁ, যোগ দিন','act',()=>shareOn(p),a);add('button','না, শুধু আমার ফোনে থাক','act',()=>shareOff(p),a)}
  const lead=add('div','','leader',board);add('p','🏆 সেরা খেলোয়াড় (সব দেখতে চাপুন)','',null,lead);const three=add('div','','three',null,lead);
  ranked().slice(0,3).forEach((q,i)=>{const x=add('div','','',null,three);face(q,x);add('small',['🥇','🥈','🥉'][i]+' '+q.name,'',null,x);add('small','🪙 '+bn(coins(q)),'',null,x)});
  add('p','❤️❤️❤️ ৩টা সুযোগ • ⏱️ ১৫ সেকেন্ড');
@@ -273,15 +305,20 @@ function home(){if(!me()||!me().photo)return me()?needPhoto():players();clear();
  if(save.players.length>1){add('p','যে খেলবে, তার ছবিতে চাপুন','',null,box);const s=add('div','','pick',null,box);save.players.forEach((q,i)=>{const x=add('div','',i===save.cur?'on':'',()=>{save.cur=i;store();home()},s);face(q,x);add('small',q.name,'',null,x)})}
  add('button','➕ নতুন খেলোয়াড়','act',players,box);
  add('button','📷 আমার ছবি বদলান','act',()=>needPhoto(),box);
+ add('button',p.share?'🌐 অনলাইন তালিকা থেকে সরে যান':'🌐 অনলাইন তালিকায় যোগ দিন','act',()=>p.share?shareOff(p):shareOn(p),box);
  let sure=false;const del=add('button','🗑️ '+p.name+'-কে মুছে ফেলুন','del',()=>{if(!sure){sure=true;del.textContent='⚠️ নিশ্চিত? মুছতে আবার চাপুন';del.className='no';add('p','সাবধান! '+p.name+'-এর কয়েন, স্কোর আর ছবি সব মুছে যাবে। আর ফেরত আসবে না।','warn',null,box);add('button','না, থাক','act',home,box);return}
-  save.players.splice(save.cur,1);save.cur=0;store();home()},box)}
+  if(p.auth)(save.gone=save.gone||[]).push(p.auth);loadedAt=0;save.players.splice(save.cur,1);save.cur=0;store();home()},box);
+ load(home,60000)}
 function needPhoto(){clear();add('h1',me().name);add('p','📷 আপনার ছবি দিন');photoInput(d=>{me().photo=d;store();home()});if(me().photo)add('button','ফিরে যান','',home);if(save.players.length>1)add('button','অন্য খেলোয়াড়','',players)}
-function board(){clear();add('h1','🏆 সেরা খেলোয়াড়');ranked().forEach((p,i)=>{const d=add('div','','row',()=>profile(p));add('b',bn(i+1),'',null,d);face(p,d);add('span',p.name,'',null,d);add('b','🪙 '+bn(coins(p)),'',null,d)});add('button','হোমে যান','main',home)}
-function profile(p){clear();const d=add('div','','view');face(p,d);add('h1',p.name,'',null,d);add('button','ফিরে যান','main',board)}
+const progress=p=>'প্রশ্ন '+bn(reached(p))+' পর্যন্ত • সেরা '+bn(p.best||0);
+function board(){clear();add('h1','🏆 সেরা খেলোয়াড়');if(netOk===false)add('p','⚠️ ইন্টারনেট থেকে তালিকা আনা যায়নি। নেট দেখে আবার চেষ্টা করুন।');
+ ranked().forEach((p,i)=>{const d=add('div','','row',()=>profile(p));add('b',bn(i+1),'',null,d);face(p,d);const n=add('span','','',null,d);add('div',p.name,'',null,n);add('small',progress(p),'',null,n);add('b','🪙 '+bn(coins(p)),'',null,d)});add('button','হোমে যান','main',home);load(board,10000)}
+function profile(p){clear();const d=add('div','','view');face(p,d);add('h1',p.name,'',null,d);add('p','🪙 '+bn(coins(p))+' কয়েন • '+progress(p),'',null,d);add('button','ফিরে যান','main',board)}
 function players(){clear();add('h1','কে খেলবেন?');save.players.forEach((p,i)=>{const d=add('div','','row',()=>{save.cur=i;store();home()});face(p,d);add('span',p.name,'',null,d)});
  const name=add('input','');name.type='text';name.placeholder='নতুন নাম লিখুন';name.maxLength=30;
  add('p','📷 আপনার ছবি দিন (অবশ্যই)');let photo='';const file=photoInput((d,note)=>{photo=d;note.textContent='✅ ছবি যোগ হয়েছে'});
- add('button','যোগ করুন ও খেলুন','main',()=>{const n=name.value.trim();if(!n){name.focus();return}if(!photo){file.note.textContent='⚠️ আগে একটা ছবি দিন';return}save.players.push({name:n,photo,best:0,coins:0});save.cur=save.players.length-1;store();home()})}
+ add('p','🌐 আপনার নাম, ছবি ও স্কোর অনলাইন সেরা খেলোয়াড় তালিকায় সবাই দেখতে পাবে।');
+ add('button','যোগ করুন ও খেলুন','main',()=>{const n=name.value.trim();if(!n){name.focus();return}if(!photo){file.note.textContent='⚠️ আগে একটা ছবি দিন';return}save.players.push({name:n,photo,best:0,coins:0,share:true});save.cur=save.players.length-1;store();home()})}
 function play(c){const p=me();p.run=p.run||{};const g=p.run[c]||{n:0,score:0,lives:3,list:c!==3?deck(c):[],from:(p.from||0)};
  function ask(){clear();const n=g.n+1;let{score,lives}=g;if(c!==3&&!g.list.length)g.list=deck(c);
   const[q,right,...wrong]=c!==3?g.list[0]:math(n+(g.from||0));p.run[c]=g;store();
@@ -290,7 +327,7 @@ function play(c){const p=me();p.run=p.run||{};const g=p.run[c]||{n:0,score:0,liv
   let done=false,end=0;
   const ag=add('div','','grid'),btns=mix([right,...wrong]).map(o=>add('button',o,'',function(){answer(this)},ag));
   function answer(b){if(done)return;done=true;stop();const good=b&&b.textContent===right&&(!end||Date.now()<=end);
-   sound(good);if(!good)shake();g.n=n;if(c!==3){p.seen=p.seen||{};(p.seen[c]=p.seen[c]||[]).push(q);g.list.shift()}else if(good)p.from=Math.min(30,(p.from||0)+1);
+   sound(good);if(!good)shake();g.n=n;p.reached=Math.max(p.reached||0,n);if(c!==3){p.seen=p.seen||{};(p.seen[c]=p.seen[c]||[]).push(q);g.list.shift()}else if(good)p.from=Math.min(30,(p.from||0)+1);
    if(good){score++;p.coins=coins(p)+1;stat.textContent=info();b.className='ok';if(score>(p.best||0))p.best=score}
    else{lives--;if(b)b.className='no';else sec.textContent='⏰ সময় শেষ';btns.find(x=>x.textContent===right).className='ok';top.firstChild.textContent='❤️'.repeat(lives)+'🖤'.repeat(3-lives)}
    g.score=score;g.lives=lives;if(!lives)delete p.run[c];store();
