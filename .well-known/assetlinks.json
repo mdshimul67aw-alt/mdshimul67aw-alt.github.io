@@ -1,1 +1,8 @@
-[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.yty10gaming.shimulquiz","sha256_cert_fingerprints":["D1:1A:B6:89:AE:F9:C2:E7:5B:49:39:B6:BE:4F:CA:79:4C:83:3C:20:BF:4E:89:CF:65:29:15:61:7C:F8:90:64"]}}%5
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.yty10gaming.shimulquiz",
+        "sha256_cert_fingerprints": ["D1:1A:B6:89:AE:F9:C2:E7:5B:49:39:B6:BE:4F:CA:79:4C:83:3C:20:BF:4E:89:CF:65:29:15:61:7C:F8:90:64"]
+      }
+    }]
