@@ -266,6 +266,9 @@ function face(p,box){const e=document.createElement(p.photo?'img':'div');if(p.ph
 const KEY='AIzaSyBJ5D7U5rjJVQwrhAFVA39spif-lXfvhqI';
 const DB='https://firestore.googleapis.com/v1/projects/shimul-quiz-game/databases/(default)/documents/players';
 let next='',online=[],loadedAt=0,netOk=null,screen=0,syncT=null,busy=false,lastErr='';const tokens={};
+const TOP='yty10top',PAGE=20;
+try{const c=JSON.parse(localStorage.getItem(TOP));if(c){online=c.online||[];next=c.next||'';loadedAt=c.at||0}}catch(e){}
+const keep=()=>{try{localStorage.setItem(TOP,JSON.stringify({online,next,at:loadedAt}))}catch(e){}};
 async function req(url,opt){const r=await fetch(url,opt);if(!r.ok)throw new Error(r.status);return r.json()}
 async function token(a){const c=tokens[a.uid];if(c&&c.exp>Date.now())return c.t;
  const j=await req('https://securetoken.googleapis.com/v1/token?key='+KEY,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(a.rt)});
@@ -276,7 +279,7 @@ const reached=p=>Math.max(p.reached||0,p.best||0,...Object.values(p.run||{}).map
 const stamp=p=>[p.name,coins(p),p.best||0,reached(p),(p.photo||'').length,(p.photo||'').slice(-24)].join('|');
 function shrink(src){return new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=160;const m=Math.min(im.width,im.height);c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,160,160);ok(c.toDataURL('image/jpeg',.7))};im.onerror=no;im.src=src})}
 async function flush(){if(busy)return queueSync();busy=true;lastErr='';
- try{for(const a of [...(save.gone||[])]){try{await req(DB+'/'+a.uid,{method:'DELETE',headers:{Authorization:'Bearer '+await token(a)}})}catch(e){if(!/^4/.test(e.message)){lastErr='মোছা '+e.message;continue}}save.gone=save.gone.filter(x=>x.uid!==a.uid);store()}
+ try{for(const a of [...(save.gone||[])]){try{await req(DB+'/'+a.uid,{method:'DELETE',headers:{Authorization:'Bearer '+await token(a)}})}catch(e){if(!/^4/.test(e.message)){lastErr='মোছা '+e.message;continue}}save.gone=save.gone.filter(x=>x.uid!==a.uid);online=online.filter(o=>o.uid!==a.uid);keep();store()}
   for(const p of save.players){if(!p.share||!p.photo)continue;const now=stamp(p);if(p.sent===now)continue;
    let step='ছবি';
    try{const int=n=>({integerValue:String(Math.round(n)||0)}),photo=await shrink(p.photo);
@@ -287,20 +290,20 @@ async function flush(){if(busy)return queueSync();busy=true;lastErr='';
      catch(e){if(tryNo||!/^(400|401|403)$/.test(e.message))throw e;delete tokens[p.auth&&p.auth.uid];delete p.auth}}}
    catch(e){lastErr=step+' '+e.message}}
  }finally{busy=false}}
-function queueSync(){clearTimeout(syncT);if((save.gone||[]).length||save.players.some(p=>p.share&&p.photo&&p.sent!==stamp(p)))syncT=setTimeout(flush,1500)}
-async function load(again,age){if(Date.now()-loadedAt<age)return;loadedAt=Date.now();const at=screen;
- try{await flush();const j=await req(DB+'?pageSize=100&orderBy=coins%20desc');
-  online=(j.documents||[]).map(entry);next=j.nextPageToken||'';netOk=true;
+function queueSync(){clearTimeout(syncT);const todo=save.players.filter(p=>p.share&&p.photo&&p.sent!==stamp(p));if((save.gone||[]).length||todo.length)syncT=setTimeout(flush,(save.gone||[]).length||todo.some(p=>!p.sent)?1500:20000)}
+async function load(again,age){queueSync();if(Date.now()-loadedAt<age)return;loadedAt=Date.now();const at=screen;
+ try{await flush();const j=await req(DB+'?pageSize='+PAGE+'&orderBy=coins%20desc');
+  online=(j.documents||[]).map(entry);next=j.nextPageToken||'';netOk=true;keep();
   if(!next)save.players.forEach(p=>{if(p.share&&p.auth&&p.sent&&!online.some(o=>o.uid===p.auth.uid)){p.sent='';queueSync()}})}
  catch(e){netOk=false;if(again!==board)return}
  if(at===screen)again()}
 const entry=d=>{const f=d.fields||{},v=k=>+(f[k]&&f[k].integerValue)||0,ph=(f.photo&&f.photo.stringValue)||'';return{uid:d.name.split('/').pop(),name:String((f.name&&f.name.stringValue)||'').slice(0,40),photo:ph.startsWith('data:image/')?ph:'',coins:v('coins'),best:v('best'),reached:v('reached')}};
-async function more(){try{const j=await req(DB+'?pageSize=100&orderBy=coins%20desc&pageToken='+encodeURIComponent(next));online=online.concat((j.documents||[]).map(entry));next=j.nextPageToken||'';loadedAt=Date.now();const y=window.scrollY;board();window.scrollTo(0,y)}catch(e){alert('ইন্টারনেট দেখে আবার চেষ্টা করুন।')}}
+async function more(){try{const j=await req(DB+'?pageSize='+PAGE+'&orderBy=coins%20desc&pageToken='+encodeURIComponent(next));online=online.concat((j.documents||[]).map(entry));next=j.nextPageToken||'';loadedAt=Date.now();keep();const y=window.scrollY;board();window.scrollTo(0,y)}catch(e){alert('ইন্টারনেট দেখে আবার চেষ্টা করুন।')}}
 function everyone(){const mine=[...save.players.map(p=>p.auth&&p.auth.uid),...(save.gone||[]).map(a=>a.uid)];return[...save.players,...online.filter(o=>!mine.includes(o.uid))]}
 window.addEventListener('online',()=>queueSync());
 const coins=p=>p.coins??p.best??0;
 const ranked=()=>everyone().sort((a,b)=>coins(b)-coins(a)||(b.best||0)-(a.best||0));
-const rank=p=>ranked().indexOf(p)+1;
+const rank=p=>{if(next&&online.length&&coins(p)<online[online.length-1].coins)return bn(online.length)+'+';return bn(ranked().indexOf(p)+1)};
 function photoInput(done){const file=add('input','');file.type='file';file.accept='image/*';const note=add('p','গ্যালারি না খুললে ফাইলটা Chrome দিয়ে খুলুন।');file.note=note;
  file.onchange=()=>{const f=file.files[0];if(!f)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=Math.min(512,Math.min(im.width,im.height));const m=Math.min(im.width,im.height);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,c.width,c.height);URL.revokeObjectURL(im.src);done(c.toDataURL('image/jpeg',.9),note)};im.onerror=()=>note.textContent='এই ছবিটা নেওয়া গেল না, অন্য ছবি দিন।';im.src=URL.createObjectURL(f)};return file}
 // জেলা ও থানা
@@ -330,7 +333,7 @@ function area(){clear();const p=me();add('h1','📍 আপনার এলাক
  if(p.dist&&p.share!==false)add('button','ফিরে যান','',home)}
 function home(){if(!me()||!me().photo)return me()?needPhoto():players();if(!me().dist||me().share===false)return area();clear();add('h1','Shimul Quiz Game');
  const p=me();
- const d=add('div','','bubble');face(p,d);const info=add('div','','',null,d);add('b',p.name,'',null,info);add('p','🪙 '+bn(coins(p))+' কয়েন • স্থান: '+bn(rank(p))+' নম্বর','',null,info);add('p','একবারে সর্বোচ্চ: '+bn(p.best||0),'',null,info);
+ const d=add('div','','bubble');face(p,d);const info=add('div','','',null,d);add('b',p.name,'',null,info);add('p','🪙 '+bn(coins(p))+' কয়েন • স্থান: '+rank(p)+' নম্বর','',null,info);add('p','একবারে সর্বোচ্চ: '+bn(p.best||0),'',null,info);
  const lead=add('div','','leader',board);add('p','🏆 সেরা খেলোয়াড়','',null,lead);const three=add('div','','three',null,lead);
  ranked().slice(0,3).forEach((q,i)=>{const x=add('div','','',null,three);face(q,x);add('small',['🥇','🥈','🥉'][i]+' '+q.name,'',null,x);add('small','🪙 '+bn(coins(q)),'',null,x)});
  add('p','👉 সবাইকে দেখতে এখানে চাপুন','',null,lead);
@@ -344,13 +347,13 @@ function home(){if(!me()||!me().photo)return me()?needPhoto():players();if(!me()
  add('button','📍 এলাকা পরিবর্তন ('+p.dist+', '+p.thana+')','act',area,box);
  let sure=false;const del=add('button','🗑️ '+p.name+'-কে মুছে ফেলুন','del',()=>{if(!sure){sure=true;del.textContent='⚠️ নিশ্চিত? মুছতে আবার চাপুন';del.className='no';add('p','সাবধান! '+p.name+'-এর কয়েন, স্কোর আর ছবি সব মুছে যাবে। আর ফেরত আসবে না।','warn',null,box);add('button','না, থাক','act',home,box);return}
   if(p.auth)(save.gone=save.gone||[]).push(p.auth);loadedAt=0;save.players.splice(save.cur,1);save.cur=0;store();home()},box);
- load(home,60000)}
+ load(home,600000)}
 function needPhoto(){clear();add('h1',me().name);add('p','📷 আপনার ছবি দিন');photoInput(d=>{me().photo=d;store();home()});if(me().photo)add('button','ফিরে যান','',home);if(save.players.length>1)add('button','অন্য খেলোয়াড়','',players)}
 const progress=p=>'প্রশ্ন '+bn(reached(p))+' পর্যন্ত • সেরা '+bn(p.best||0);
 function board(){clear();add('h1','🏆 সেরা খেলোয়াড়');if(netOk===false)add('p','⚠️ ইন্টারনেট থেকে তালিকা আনা যায়নি। নেট দেখে আবার চেষ্টা করুন।');
  ranked().forEach((p,i)=>{const d=add('div','','row',()=>profile(p));add('b',bn(i+1),'',null,d);face(p,d);const n=add('span','','',null,d);add('div',p.name,'',null,n);add('small',progress(p),'',null,n);add('b','🪙 '+bn(coins(p)),'',null,d)});if(next)add('button','⬇️ আরও দেখুন','',more);
- const m=me();if(netOk!==null&&m.sent!==stamp(m))add('p','⏳ '+m.name+'-এর নতুন তথ্য এখনো অনলাইনে যায়নি।'+(lastErr?' (সমস্যা: '+lastErr+')':''));
- add('button','হোমে যান','main',home);load(board,10000)}
+ const m=me();if(lastErr&&m.sent!==stamp(m))add('p','⏳ '+m.name+'-এর নতুন তথ্য এখনো অনলাইনে যায়নি।'+(lastErr?' (সমস্যা: '+lastErr+')':''));
+ add('button','হোমে যান','main',home);load(board,60000)}
 function profile(p,back=board){clear();const d=add('div','','view');face(p,d);add('h1',p.name,'',null,d);add('p','🪙 '+bn(coins(p))+' কয়েন • '+progress(p),'',null,d);add('button','ফিরে যান','main',back)}
 function players(){clear();add('h1','কে খেলবেন?');save.players.forEach((p,i)=>{const d=add('div','','row',()=>{save.cur=i;store();home()});face(p,d);add('span',p.name,'',null,d)});
  const name=add('input','');name.type='text';name.placeholder='নতুন নাম লিখুন';name.maxLength=30;
@@ -361,7 +364,7 @@ function play(c){const p=me();p.run=p.run||{};const last=p.run[c];if(last&&!last
  function ask(){clear();const n=g.n+1;let{score,lives}=g;if(c!==3&&!g.list.length)g.list=deck(c);
   const[q,right,...wrong]=c!==3?g.list[0]:math(n+(g.from||0));p.run[c]=g;store();
   const top=add('div','','top');add('span','❤️'.repeat(lives)+'🖤'.repeat(3-lives),'',null,top);add('span','প্রশ্ন '+bn(n)+' • স্কোর '+bn(score),'',null,top);
-  const info=()=>'🪙 '+bn(coins(p))+' • আপনি '+bn(rank(p))+' নম্বরে',stat=add('p',info()),sec=add('div',bn(15),'time'),bar=add('div','','bar'),fill=add('div','','',null,bar);qbox=add('div',q,'q');
+  const info=()=>'🪙 '+bn(coins(p))+' • আপনি '+rank(p)+' নম্বরে',stat=add('p',info()),sec=add('div',bn(15),'time'),bar=add('div','','bar'),fill=add('div','','',null,bar);qbox=add('div',q,'q');
   let done=false,end=0;
   const ag=add('div','','grid'),btns=mix([right,...wrong]).map(o=>add('button',o,'',function(){answer(this)},ag));
   function answer(b){if(done)return;done=true;stop();const good=b&&b.textContent===right&&(!end||Date.now()<=end);
