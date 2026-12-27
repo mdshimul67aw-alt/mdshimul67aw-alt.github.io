@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shimul Quiz Game</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:#4c1d80}
+body{font-family:'Noto Sans Bengali',sans-serif;background:linear-gradient(160deg,#1e1b4b,#581c87 55%,#831843) fixed;color:#fff;min-height:100vh;padding:20px 20px 48px;text-align:center}
+main{max-width:440px;margin:auto}
+h1{margin:8px 0;font-size:31px;background:linear-gradient(90deg,#fde047,#fb923c,#f472b6);-webkit-background-clip:text;background-clip:text;color:transparent}
+p{margin:10px 0;font-size:17px}
+button,.file{display:block;width:100%;margin:12px 0;padding:16px;border:0;border-radius:16px;background:rgba(255,255,255,.14);color:#fff;font-family:inherit;font-size:20px;font-weight:700;box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.c0{background:linear-gradient(90deg,#059669,#10b981)}.c1{background:linear-gradient(90deg,#2563eb,#06b6d4)}.c2{background:linear-gradient(90deg,#7c3aed,#c026d3)}.c4{background:linear-gradient(90deg,#be123c,#a21caf)}.c3{background:linear-gradient(90deg,#ea580c,#f59e0b)}
+.main{background:linear-gradient(90deg,#e11d48,#f97316)}.ok{background:#16a34a}.no{background:#dc2626}
+.q{font-size:26px;margin:22px 0;background:#fff;color:#1e1b4b;border-radius:18px;padding:24px 12px;font-weight:700}
+.top{display:flex;justify-content:space-between;font-size:18px}
+.time{font-size:40px;font-weight:800;color:#fde047}.bar{height:10px;background:#0006;border-radius:9px;overflow:hidden}.bar div{height:100%;background:#fde047}
+.ban{background:linear-gradient(135deg,#f59e0b,#e11d48);border-radius:18px;padding:14px;margin:14px 0}
+.row{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.14);border-radius:14px;padding:8px 12px;margin:8px 0;text-align:left}
+.row span{flex:1;overflow-wrap:anywhere}img,.av{width:44px;height:44px;border-radius:50%;object-fit:cover;background:#374151;display:flex;align-items:center;justify-content:center;flex:none}
+.ban img,.ban .av{width:80px;height:80px;margin:8px auto;border:3px solid #fff;font-size:34px}
+input[type=text]{width:100%;margin:8px 0;padding:14px;border-radius:14px;border:0;font-family:inherit;font-size:18px}
+input[type=file]{width:100%;margin:8px 0;padding:14px;border:2px dashed #fde047;border-radius:14px;font-family:inherit;font-size:16px}
+footer{position:fixed;right:10px;bottom:8px;font-size:12px;opacity:.75}
+.pick{display:flex;gap:12px;overflow-x:auto;padding:6px}.pick>div{flex:none;width:72px}.pick img,.pick .av{width:60px;height:60px;margin:auto;border:3px solid transparent}
+.pick .on img,.pick .on .av{border-color:#fde047}.pick small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+@keyframes shake{0%,100%{transform:none}20%,60%{transform:translateX(-14px)}40%,80%{transform:translateX(14px)}}.shake{animation:shake .45s}
+/* নতুন ডিজাইন */
+html{background:#4a0d1f}
+body{background:linear-gradient(170deg,#b4233c,#7f1438 45%,#3b0a22) fixed;padding:14px 14px 44px}
+h1{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#fff;font-size:27px;letter-spacing:.5px}
+.bubble{position:relative;display:flex;align-items:center;gap:14px;background:#fff;color:#3b0a22;border-radius:20px;padding:16px;margin:12px 0 28px;text-align:left;box-shadow:0 8px 20px #0005}
+.bubble:after{content:'';position:absolute;left:34px;bottom:-15px;border-top:16px solid #fff;border-right:28px solid transparent}
+.bubble img,.bubble .av{width:74px;height:74px;border:3px solid #f59e0b;font-size:32px}.bubble p{margin:2px 0;font-size:15px}.bubble b{font-size:19px;display:block;overflow-wrap:anywhere}.bubble>div:last-child{min-width:0}
+.leader{background:#ffffff1f;border:1px solid #ffffff40;border-radius:18px;padding:10px;cursor:pointer}.leader p{margin:0 0 6px;font-size:15px;color:#fde68a}
+.three{display:flex;gap:8px}.three>div{flex:1;min-width:0}.three img,.three .av{margin:auto}.three small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.grid button{margin:0;min-height:92px;padding:12px 8px;font-size:18px;overflow-wrap:anywhere;border-radius:18px;box-shadow:0 6px 14px #0006}
+.grid button small{display:block;font-size:12px;font-weight:400;margin-top:4px}.grid .wide{grid-column:1/-1;min-height:70px}
+.grid button:not([class]),.grid button[class='']{background:#ffffff26}.grid .ok{background:#16a34a}.grid .no{background:#991b1b}
+.box{background:#fff;color:#3b0a22;border-radius:20px;padding:12px;margin:18px 0;box-shadow:0 8px 20px #0005}
+.box button{background:#f3e8ee;color:#7f1438;font-size:16px;padding:12px;box-shadow:none}.box .no{background:#dc2626;color:#fff}
+.box input[type=file]{border-color:#b4233c}.box .pick .on img,.box .pick .on .av{border-color:#e11d48}
+.bubble{padding:22px 18px;gap:16px}.bubble img,.bubble .av{width:96px;height:96px;font-size:42px}.bubble b{font-size:23px}.bubble p{font-size:17px;margin:4px 0}
+.leader{padding:6px 8px;margin:0 24px;border-radius:14px}.leader>p{font-size:12px;margin:0 0 4px}.leader .three img,.leader .three .av{width:32px;height:32px;font-size:14px}.leader small{font-size:11px}
+.view{text-align:center;margin-top:40px}.view>img,.view>.av{width:220px;height:220px;font-size:90px;border-radius:50%;object-fit:cover;border:5px solid #f59e0b;margin:0 auto}.view h1{overflow-wrap:anywhere}
+.box{background:rgba(255,255,255,.5);border:2px solid #fff9;color:#3b0a22;padding:14px;border-radius:22px;box-shadow:0 8px 20px #0005}
+.box h3{margin:-14px -14px 12px;padding:11px;font-size:17px;color:#fff;text-align:center;background:linear-gradient(90deg,#9f1239,#c2410c);border-radius:20px 20px 0 0}
+.box p{font-weight:700}
+.box button.act{background:#fff;color:#5b0f2b;font-weight:700;border-radius:14px;text-align:left;padding:14px 16px;margin:9px 0;box-shadow:0 3px 0 #0003}
+.box button.act:after{content:'›';float:right;font-size:22px;line-height:1;color:#c2410c}
+.box button.del{background:#b91c1c;color:#fff;border-radius:14px;font-size:14px;margin-top:16px}
+.box button.del.no{background:#dc2626;outline:3px solid #fde047}.box .warn{color:#7f1d1d;background:#fff;border-radius:10px;padding:8px;font-size:14px}
+.box input[type=file]{border-color:#b4233c}.box .pick .on img,.box .pick .on .av{border-color:#c2410c}
+</style><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#9f1239"><link rel="icon" href="icon-192.png"></head><body><main id="app"></main><footer>by YTY10 Gaming</footer>
+<script>
+const app=document.getElementById('app'),bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+let save={players:[]};try{save=Object.assign(save,JSON.parse(localStorage.getItem('yty10quiz')))}catch(e){}
+save.players=save.players||[];
+const me=()=>save.players[save.cur];
+const store=()=>{try{localStorage.setItem('yty10quiz',JSON.stringify(save))}catch(e){}};
+// প্রতিটি প্রশ্ন: [প্রশ্ন, সঠিক উত্তর, ভুল, ভুল, ভুল] — নতুন প্রশ্ন এভাবেই যোগ করুন
+const data={
+'🕌 ইসলামিক':[
+['ইসলামের স্তম্ভ কয়টি?','৫টি','৩টি','৪টি','৭টি'],
+['পবিত্র কুরআনে সূরা কয়টি?','১১৪','১০০','১২০','৯৯'],
+['কুরআনে পারা কয়টি?','৩০','২০','৪০','৬০'],
+['প্রথম নবী কে?','আদম (আ.)','নূহ (আ.)','ইবরাহিম (আ.)','মূসা (আ.)'],
+['শেষ নবী কে?','মুহাম্মদ (সা.)','ঈসা (আ.)','দাউদ (আ.)','মূসা (আ.)'],
+['দিনে ফরজ নামাজ কত ওয়াক্ত?','৫','৩','৬','৭'],
+['ফরজ রোজা কোন মাসে?','রমজান','শাবান','মুহাররম','শাওয়াল'],
+['হজ কোন মাসে হয়?','জিলহজ','রজব','সফর','রমজান'],
+['কুরআনের প্রথম সূরা কোনটি?','আল-ফাতিহা','আল-বাকারা','আন-নাস','আল-ইখলাস'],
+['কুরআনের সবচেয়ে বড় সূরা কোনটি?','আল-বাকারা','ইয়াসিন','আর-রহমান','আন-নিসা'],
+['প্রথম ওহী কোথায় নাজিল হয়?','হেরা গুহায়','সাওর গুহায়','আরাফাতে','মদিনায়'],
+['জুমার নামাজ কোন দিন পড়া হয়?','শুক্রবার','বৃহস্পতিবার','শনিবার','রবিবার'],
+['ঈদুল ফিতর কোন মাসের ১ তারিখে?','শাওয়াল','রমজান','জিলহজ','মুহাররম'],
+['ঈদুল আজহা কোন তারিখে?','১০ জিলহজ','১ শাওয়াল','১০ মুহাররম','১২ রবিউল আউয়াল'],
+['হিজরি সনের প্রথম মাস কোনটি?','মুহাররম','রমজান','সফর','রজব'],
+['হিজরি সনের শেষ মাস কোনটি?','জিলহজ','শাওয়াল','জিলকদ','শাবান'],
+['মহানবী (সা.) কোন শহরে জন্মগ্রহণ করেন?','মক্কা','মদিনা','তায়েফ','জেরুজালেম'],
+['মহানবী (সা.) হিজরত করে কোথায় যান?','মদিনায়','তায়েফে','সিরিয়ায়','ইয়েমেনে'],
+['কুরআন কোন ভাষায় নাজিল হয়?','আরবি','ফারসি','উর্দু','হিব্রু'],
+['ওহী নিয়ে আসতেন কোন ফেরেশতা?','জিবরাইল (আ.)','মিকাইল (আ.)','ইসরাফিল (আ.)','আজরাইল (আ.)'],
+['কোন নবী নৌকা তৈরি করেছিলেন?','নূহ (আ.)','মূসা (আ.)','ইউনুস (আ.)','আদম (আ.)'],
+['কোন নবীকে মাছ গিলে ফেলেছিল?','ইউনুস (আ.)','ইউসুফ (আ.)','আইয়ুব (আ.)','নূহ (আ.)'],
+['তাওরাত কোন নবীর ওপর নাজিল হয়?','মূসা (আ.)','ঈসা (আ.)','দাউদ (আ.)','ইবরাহিম (আ.)'],
+['ইনজিল কোন নবীর ওপর নাজিল হয়?','ঈসা (আ.)','মূসা (আ.)','দাউদ (আ.)','নূহ (আ.)'],
+['যাবুর কোন নবীর ওপর নাজিল হয়?','দাউদ (আ.)','মূসা (আ.)','ঈসা (আ.)','আদম (আ.)'],
+['ফজরের ফরজ নামাজ কত রাকাত?','২','৩','৪','১'],
+['মাগরিবের ফরজ নামাজ কত রাকাত?','৩','২','৪','৫'],
+['যোহরের ফরজ নামাজ কত রাকাত?','৪','২','৩','৬'],
+['কুরআনের সবচেয়ে ছোট সূরা কোনটি?','আল-কাউসার','আল-ইখলাস','আন-নাস','আল-আসর'],
+['ইসলামের প্রথম খলিফা কে?','আবু বকর (রা.)','উমর (রা.)','উসমান (রা.)','আলী (রা.)']],
+'🌍 সাধারণ জ্ঞান':[
+['বাংলাদেশের রাজধানী কোনটি?','ঢাকা','চট্টগ্রাম','খুলনা','রাজশাহী'],
+['বাংলাদেশের জাতীয় ফুল কোনটি?','শাপলা','গোলাপ','পদ্ম','বেলি'],
+['বাংলাদেশের জাতীয় ফল কোনটি?','কাঁঠাল','আম','লিচু','কলা'],
+['বাংলাদেশের জাতীয় পাখি কোনটি?','দোয়েল','ময়না','টিয়া','শালিক'],
+['বাংলাদেশের জাতীয় মাছ কোনটি?','ইলিশ','রুই','কাতলা','পাঙ্গাস'],
+['বাংলাদেশের স্বাধীনতা যুদ্ধ কোন সালে?','১৯৭১','১৯৫২','১৯৪৭','১৯৬৯'],
+['বিজয় দিবস কবে?','১৬ ডিসেম্বর','২৬ মার্চ','২১ ফেব্রুয়ারি','১৪ এপ্রিল'],
+['বাংলাদেশের জাতীয় কবি কে?','কাজী নজরুল ইসলাম','রবীন্দ্রনাথ ঠাকুর','জসীমউদ্দীন','জীবনানন্দ দাশ'],
+['সৌরজগতের সবচেয়ে বড় গ্রহ কোনটি?','বৃহস্পতি','শনি','পৃথিবী','মঙ্গল'],
+['বাংলাদেশের জাতীয় পশু কোনটি?','রয়েল বেঙ্গল টাইগার','হাতি','হরিণ','সিংহ'],
+['বাংলাদেশের মুদ্রার নাম কী?','টাকা','রুপি','ডলার','দিরহাম'],
+['বিশ্বের সবচেয়ে বড় ম্যানগ্রোভ বন কোনটি?','সুন্দরবন','আমাজন','মধুপুর বন','লাউয়াছড়া'],
+['আন্তর্জাতিক মাতৃভাষা দিবস কবে?','২১ ফেব্রুয়ারি','১৬ ডিসেম্বর','২৬ মার্চ','১ মে'],
+['বাংলাদেশের স্বাধীনতা দিবস কবে?','২৬ মার্চ','১৬ ডিসেম্বর','২১ ফেব্রুয়ারি','১৫ আগস্ট'],
+['বাংলাদেশের জাতীয় সংগীতের রচয়িতা কে?','রবীন্দ্রনাথ ঠাকুর','কাজী নজরুল ইসলাম','লালন শাহ','জসীমউদ্দীন'],
+['পৃথিবীর সবচেয়ে উঁচু পর্বতশৃঙ্গ কোনটি?','এভারেস্ট','কে-টু','কাঞ্চনজঙ্ঘা','কিলিমাঞ্জারো'],
+['সবচেয়ে বড় মহাসাগর কোনটি?','প্রশান্ত','আটলান্টিক','ভারত','উত্তর'],
+['সবচেয়ে বড় মহাদেশ কোনটি?','এশিয়া','আফ্রিকা','ইউরোপ','অ্যান্টার্কটিকা'],
+['সূর্য কোন দিকে ওঠে?','পূর্ব','পশ্চিম','উত্তর','দক্ষিণ'],
+['পানির রাসায়নিক সংকেত কী?','H₂O','CO₂','O₂','NaCl'],
+['এক সপ্তাহে কত দিন?','৭','৫','৬','৮'],
+['রংধনুতে কয়টি রং?','৭','৫','৬','৯'],
+['ক্রিকেটে এক ওভারে কয়টি বৈধ বল?','৬','৪','৫','৮'],
+['ফুটবলে এক দলে মাঠে কতজন খেলে?','১১','৯','১০','১২'],
+['জাপানের রাজধানী কোনটি?','টোকিও','বেইজিং','সিউল','ব্যাংকক'],
+['সৌদি আরবের রাজধানী কোনটি?','রিয়াদ','মক্কা','জেদ্দা','মদিনা'],
+['ভারতের রাজধানী কোনটি?','নয়াদিল্লি','মুম্বাই','কলকাতা','চেন্নাই'],
+['সূর্যের সবচেয়ে কাছের গ্রহ কোনটি?','বুধ','শুক্র','পৃথিবী','মঙ্গল'],
+['মানুষের রক্তের রং লাল কেন?','হিমোগ্লোবিনের জন্য','পানির জন্য','অক্সিজেন না থাকায়','চর্বির জন্য'],
+['লিপ ইয়ারে কত দিন?','৩৬৬','৩৬৫','৩৬৪','৩৬৭']],
+'🗣️ ইংরেজি':[
+["'Hello' মানে কী?","হ্যালো / সালাম-সম্ভাষণ","বিদায়","ধন্যবাদ","দুঃখিত"],
+["'Thank you' মানে কী?","আপনাকে ধন্যবাদ","আপনাকে স্বাগতম","মাফ করবেন","শুভ রাত্রি"],
+["'How are you?' মানে কী?","আপনি কেমন আছেন?","আপনি কে?","আপনি কোথায়?","আপনার বয়স কত?"],
+["'How are you?' এর উত্তর কোনটি?","I am fine","My name is Rafi","I am from Dhaka","Good night"],
+["'What is your name?' মানে কী?","আপনার নাম কী?","আপনার বাড়ি কোথায়?","আপনি কী করেন?","কয়টা বাজে?"],
+["'Good morning' কখন বলে?","সকালে","রাতে","বিকেলে","ঘুমানোর সময়"],
+["'Good night' মানে কী?","শুভ রাত্রি","শুভ সকাল","শুভ বিকেল","শুভ জন্মদিন"],
+["'Sorry' মানে কী?","দুঃখিত","ধন্যবাদ","স্বাগতম","ঠিক আছে"],
+["'Please' মানে কী?","দয়া করে","এখনই","কখনো না","হয়তো"],
+["'Welcome' মানে কী?","স্বাগতম","বিদায়","দুঃখিত","অভিনন্দন"],
+["'Where are you going?' মানে কী?","আপনি কোথায় যাচ্ছেন?","আপনি কোথা থেকে এলেন?","আপনি কখন যাবেন?","আপনি কেন যাবেন?"],
+["'I am hungry' মানে কী?","আমার ক্ষুধা লেগেছে","আমার ঘুম পেয়েছে","আমি ক্লান্ত","আমি খুশি"],
+["'What time is it?' মানে কী?","কয়টা বাজে?","আজ কী বার?","কত দাম?","কত দূর?"],
+["'How much is it?' মানে কী?","এটার দাম কত?","এটা কী?","এটা কার?","এটা কোথায়?"],
+["'See you again' মানে কী?","আবার দেখা হবে","আমাকে দেখুন","আমি দেখেছি","দেখে চলুন"],
+["'Help me' মানে কী?","আমাকে সাহায্য করুন","আমাকে ক্ষমা করুন","আমার সাথে আসুন","আমাকে বলুন"],
+["'Water' মানে কী?","পানি","ভাত","দুধ","চা"],
+["'Rice' (রান্না করা) মানে কী?","ভাত","রুটি","ডাল","মাছ"],
+["'Friend' মানে কী?","বন্ধু","ভাই","শিক্ষক","প্রতিবেশী"],
+["'Brother' মানে কী?","ভাই","বোন","বাবা","চাচা"],
+["'Sister' মানে কী?","বোন","মা","ভাই","ফুফু"],
+["'Come here' মানে কী?","এখানে আসুন","ওখানে যান","বসুন","দাঁড়ান"],
+["'Sit down' মানে কী?","বসুন","দাঁড়ান","আসুন","চুপ করুন"],
+["'I don't know' মানে কী?","আমি জানি না","আমি বুঝি","আমি চাই না","আমি যাব না"],
+["'I love my country' মানে কী?","আমি আমার দেশকে ভালোবাসি","আমি গ্রামে থাকি","আমার দেশ বড়","আমি দেশে যাব"],
+["'Today' মানে কী?","আজ","গতকাল","আগামীকাল","পরশু"],
+["'Tomorrow' মানে কী?","আগামীকাল","আজ","গতকাল","এখন"],
+["'Yes' এর বিপরীত কোনটি?","No","Ok","Fine","Hi"],
+["'Congratulations' মানে কী?","অভিনন্দন","সমবেদনা","স্বাগতম","শুভ রাত্রি"],
+["'Excuse me' মানে কী?","এই যে, একটু শুনবেন","আমি যাচ্ছি","আমি ভালো আছি","ধন্যবাদ"],
+],
+'🏡 আমাদের এলাকা':[
+["পীরগঞ্জ উপজেলা কোন জেলায়?","রংপুর","দিনাজপুর","গাইবান্ধা","বগুড়া"],
+["রংপুর জেলায় উপজেলা কয়টি?","৮","৬","৯","১১"],
+["বেগম রোকেয়ার জন্মস্থান কোন গ্রাম?","পায়রাবন্দ","ফতেপুর","তাজহাট","বড় দরগাহ"],
+["পায়রাবন্দ কোন উপজেলায়?","মিঠাপুকুর","পীরগঞ্জ","পীরগাছা","বদরগঞ্জ"],
+["রংপুরের বিখ্যাত আম কোনটি?","হাঁড়িভাঙা","ফজলি","ল্যাংড়া","আম্রপালি"],
+["তাজহাট জমিদার বাড়ি কোন জেলায়?","রংপুর","নাটোর","দিনাজপুর","পাবনা"],
+["পীরগঞ্জে কোন সুফি সাধকের দরগাহ আছে?","শাহ ইসমাইল গাজী (রহ.)","শাহজালাল (রহ.)","খানজাহান আলী (রহ.)","শাহ মখদুম (রহ.)"],
+["বাংলাদেশের 'প্রাচ্যের ডান্ডি' কোনটি?","নারায়ণগঞ্জ","খুলনা","চট্টগ্রাম","রংপুর"],
+["নারায়ণগঞ্জ কোন নদীর তীরে?","শীতলক্ষ্যা","তিস্তা","পদ্মা","করতোয়া"],
+["প্রাচীন রাজধানী সোনারগাঁও কোন জেলায়?","নারায়ণগঞ্জ","মুন্সিগঞ্জ","নরসিংদী","গাজীপুর"],
+["পানাম নগর কোথায়?","সোনারগাঁওয়ে","সাভারে","বিক্রমপুরে","মহাস্থানগড়ে"],
+["আয়তনে বাংলাদেশের সবচেয়ে ছোট জেলা কোনটি?","নারায়ণগঞ্জ","মেহেরপুর","ফেনী","ঝালকাঠি"],
+["রংপুর বিভাগে জেলা কয়টি?","৮","৬","১০","১৩"],
+["রংপুর জেলার উত্তরে কোন জেলা?","নীলফামারী","গাইবান্ধা","কুড়িগ্রাম","দিনাজপুর"],
+["রংপুর কত সালে জেলা হয়?","১৮৬৯","১৯৪৭","১৭৫৭","১৯৮৪"],
+["পীরগঞ্জ থানা কত সালে গঠিত হয়?","১৯১০","১৮৬৯","১৯৪৭","১৯৮৩"],
+["রংপুর বিভাগ কত সালে গঠিত হয়?","২০১০","২০০০","১৯৯৫","২০১৫"],
+]};
+const hard=[[
+["বদরের যুদ্ধ হিজরি কত সনে হয়?","২","৩","৫","৮"],
+["উহুদের যুদ্ধ হিজরি কত সনে হয়?","৩","২","৬","৭"],
+["খন্দকের যুদ্ধ হিজরি কত সনে হয়?","৫","৩","৮","৯"],
+["মক্কা বিজয় হিজরি কত সনে?","৮","৬","১০","৫"],
+["কুরআনে নাম উল্লেখ আছে কতজন নবীর?","২৫","১২","৪০","৩১৩"],
+["কোন সূরার শুরুতে বিসমিল্লাহ নেই?","আত-তাওবা","আল-আনফাল","আন-নাস","ইউনুস"],
+["কোন সূরায় বিসমিল্লাহ দুইবার আছে?","আন-নামল","আন-নাহল","আল-কাহফ","মারইয়াম"],
+["ইসলামের প্রথম মুয়াজ্জিন কে?","বিলাল (রা.)","আনাস (রা.)","যায়েদ (রা.)","সালমান (রা.)"],
+["প্রথম নাজিল হওয়া আয়াত কোন সূরার?","আল-আলাক","আল-ফাতিহা","আল-মুদ্দাসসির","আল-কলম"],
+["মহানবী (সা.) কত বছর বয়সে নবুয়ত পান?","৪০","২৫","৩৫","৫০"],
+["আয়াতুল কুরসি কোন সূরায় আছে?","আল-বাকারা","আলে ইমরান","আন-নিসা","ইয়াসিন"],
+["হিজরত কোন খ্রিস্টাব্দে হয়?","৬২২","৫৭০","৬১০","৬৩২"],
+],[
+["বাংলাদেশের সংবিধান কবে কার্যকর হয়?","১৬ ডিসেম্বর ১৯৭২","২৬ মার্চ ১৯৭২","৪ নভেম্বর ১৯৭৩","১০ জানুয়ারি ১৯৭২"],
+["মুজিবনগর সরকার কবে গঠিত হয়?","১০ এপ্রিল ১৯৭১","২৬ মার্চ ১৯৭১","৭ মার্চ ১৯৭১","১৪ ডিসেম্বর ১৯৭১"],
+["বাংলাদেশ কত সালে জাতিসংঘের সদস্য হয়?","১৯৭৪","১৯৭১","১৯৭২","১৯৭৬"],
+["বাংলাদেশে জেলা কয়টি?","৬৪","৬০","৬৮","৫৪"],
+["পদ্মা সেতু কত সালে চালু হয়?","২০২২","২০২০","২০২১","২০২৩"],
+["প্রাপ্তবয়স্ক মানুষের শরীরে হাড় কয়টি?","২০৬","২০০","৩০০","১৮৬"],
+["সোনার রাসায়নিক প্রতীক কী?","Au","Ag","Gd","So"],
+["পৃথিবীর সবচেয়ে ছোট দেশ কোনটি?","ভ্যাটিকান সিটি","মোনাকো","মালদ্বীপ","সান মারিনো"],
+["অস্ট্রেলিয়ার রাজধানী কোনটি?","ক্যানবেরা","সিডনি","মেলবোর্ন","পার্থ"],
+["কানাডার রাজধানী কোনটি?","অটোয়া","টরন্টো","ভ্যাঙ্কুভার","মন্ট্রিয়ল"],
+["পৃথিবীর সবচেয়ে বড় দ্বীপ কোনটি?","গ্রিনল্যান্ড","মাদাগাস্কার","বোর্নিও","নিউ গিনি"],
+["আলোর বেগ প্রতি সেকেন্ডে প্রায় কত?","৩ লাখ কিমি","৩ হাজার কিমি","৩০ হাজার কিমি","৩ কোটি কিমি"],
+],[
+["'Go' এর past tense কোনটি?","went","goed","gone","going"],
+["'Child' এর plural কোনটি?","children","childs","childes","childrens"],
+["'Ancient' এর বিপরীত শব্দ কোনটি?","modern","old","antique","past"],
+["'Honest' মানে কী?","সৎ","ধনী","অলস","চালাক"],
+["'Generous' মানে কী?","উদার","কৃপণ","সাধারণ","রাগী"],
+["'Although' মানে কী?","যদিও","কারণ","তাই","অথবা"],
+["কোন বাক্যটি সঠিক?","She goes to school.","She go to school.","She going to school.","She gone to school."],
+["'Environment' মানে কী?","পরিবেশ","সরকার","উন্নয়ন","বিনোদন"],
+["'Delicious' মানে কী?","সুস্বাদু","তেতো","দামি","বিপজ্জনক"],
+["'Once in a blue moon' মানে কী?","কদাচিৎ","প্রতি রাতে","চাঁদনী রাতে","হঠাৎ রেগে যাওয়া"],
+["'Eat' এর past participle কোনটি?","eaten","ate","eated","eating"],
+["'Reluctant' মানে কী?","অনিচ্ছুক","আগ্রহী","নির্ভরযোগ্য","সন্তুষ্ট"],
+],[]];
+const cats=['🕌 ইসলামিক','🌍 সাধারণ জ্ঞান','🗣️ ইংরেজি','🔢 অংক','🏡 আমাদের এলাকা'];
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const r=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+// অংক: প্রশ্ন নম্বর n যত বড়, তত কঠিন
+function math(n){const ops=n<=5?['+']:n<=10?['+','−']:n<=15?['+','−','×']:['+','−','×','÷'];let s=mix(ops)[0],a,b,x,t;
+ if(s==='+'||s==='−'){a=r(1,5+n*4);b=r(1,5+n*4);if(s==='−'&&b>a)[a,b]=[b,a];x=s==='+'?a+b:a-b}
+ else if(s==='×'){a=r(2,Math.floor(n/2)+2);b=r(2,9+Math.floor(n/5));x=a*b}
+ else{b=r(2,4+Math.floor(n/4));x=r(2,4+Math.floor(n/3));a=b*x}
+ t=bn(a)+' '+s+' '+bn(b);
+ if(n>20){const c=r(5,n*2);x+=c;t+=' + '+bn(c)}
+ return[t+' = ?',bn(x),bn(x+1),bn(x+2),bn(x+10)]}
+// সহজ থেকে কঠিন: আগে সাধারণ প্রশ্ন, তারপর কঠিন
+function deck(c){const k=c===4?3:c,p=me();p.seen=p.seen||{};const all=Object.values(data)[k];
+ const tiers=()=>[all.slice(0,10),all.slice(10),hard[k]].flatMap(t=>mix(t.filter(q=>!(p.seen[c]||[]).includes(q[0]))));
+ let d=tiers();if(!d.length){p.seen[c]=[];d=tiers()}return d}
+let timer=null,wait=null,ac=null;
+// শব্দ: সঠিক হলে মিষ্টি টুংটাং, ভুল হলে কুরুক কুরুক
+function tone(type,from,to,at,len){const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+len);v.gain.setValueAtTime(.25,t);v.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(v);v.connect(ac.destination);o.start(t);o.stop(t+len)}
+function wake(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
+function sound(good){try{if(save.mute)return;
+ if(good){tone('square',988,988,0,.09);tone('square',1319,1319,.08,.35);[1568,2093,2637].forEach((f,i)=>tone('sine',f,f,.2+i*.07,.25))}
+ else{tone('sawtooth',392,370,0,.22);tone('sawtooth',370,349,.24,.22);tone('sawtooth',349,110,.48,.6);tone('sine',120,40,0,.4)}}catch(e){}}
+// ঘড়ির কাটার শব্দ
+function ticktock(n){try{if(save.mute||!ac||document.hidden)return;tone('square',n%2?1800:1200,n%2?900:600,0,.04)}catch(e){}}
+function shake(){app.classList.remove('shake');void app.offsetWidth;app.classList.add('shake');try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){}}
+document.addEventListener('pointerdown',wake);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}});
+// প্রশ্ন ও উত্তরগুলো পড়ে শোনানো (কোনটা সঠিক তা বলে না)
+let utter=null,sid=0,guard=null;
+const synth=()=>window.speechSynthesis&&window.SpeechSynthesisUtterance?window.speechSynthesis:null;
+function hasBn(){const s=synth();if(!s)return false;const v=s.getVoices();return !v.length||v.some(x=>/^bn/i.test(x.lang))}
+const spoken=t=>String(t).replace(/\+/g,' যোগ ').replace(/−/g,' বিয়োগ ').replace(/×/g,' গুণ ').replace(/÷/g,' ভাগ ').replace(/=\s*\?/g,' সমান কত?');
+function hush(){sid++;clearTimeout(guard);try{synth()&&synth().cancel()}catch(e){}}
+function say(text,done){hush();const id=sid;let over=false;const end=()=>{if(over||id!==sid)return;over=true;clearTimeout(guard);done&&done()};
+ if(save.mute||!hasBn())return end();
+ try{utter=new SpeechSynthesisUtterance(text);utter.lang='bn-BD';utter.rate=.95;const v=synth().getVoices().find(x=>/^bn/i.test(x.lang));if(v)utter.voice=v;
+  utter.onstart=()=>{if(id!==sid)return;clearTimeout(guard);guard=setTimeout(end,25000)};utter.onend=end;utter.onerror=end;
+  guard=setTimeout(end,2500);synth().speak(utter)}catch(e){end()}}
+try{synth()&&synth().getVoices()}catch(e){}
+const stop=()=>{clearInterval(timer);clearTimeout(wait);hush()};
+function add(tag,text,cls,fn,parent){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;if(fn)e.onclick=fn;(parent||app).appendChild(e);return e}
+function clear(){stop();app.innerHTML='';window.scrollTo(0,0)}
+function face(p,box){const e=document.createElement(p.photo?'img':'div');if(p.photo)e.src=p.photo;else{e.className='av';e.textContent='👤'}box.appendChild(e)}
+const coins=p=>p.coins??p.best??0;
+const ranked=()=>[...save.players].sort((a,b)=>coins(b)-coins(a)||(b.best||0)-(a.best||0));
+const rank=p=>ranked().indexOf(p)+1;
+function photoInput(done){const file=add('input','');file.type='file';file.accept='image/*';const note=add('p','গ্যালারি না খুললে ফাইলটা Chrome দিয়ে খুলুন।');file.note=note;
+ file.onchange=()=>{const f=file.files[0];if(!f)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=Math.min(512,Math.min(im.width,im.height));const m=Math.min(im.width,im.height);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,c.width,c.height);URL.revokeObjectURL(im.src);done(c.toDataURL('image/jpeg',.9),note)};im.onerror=()=>note.textContent='এই ছবিটা নেওয়া গেল না, অন্য ছবি দিন।';im.src=URL.createObjectURL(f)};return file}
+function home(){if(!me()||!me().photo)return me()?needPhoto():players();clear();add('h1','Shimul Quiz Game');
+ const p=me();
+ const d=add('div','','bubble');face(p,d);const info=add('div','','',null,d);add('b',p.name,'',null,info);add('p','🪙 '+bn(coins(p))+' কয়েন • স্থান: '+bn(rank(p))+' নম্বর','',null,info);add('p','একবারে সর্বোচ্চ: '+bn(p.best||0),'',null,info);
+ const lead=add('div','','leader',board);add('p','🏆 সেরা খেলোয়াড় (সব দেখতে চাপুন)','',null,lead);const three=add('div','','three',null,lead);
+ ranked().slice(0,3).forEach((q,i)=>{const x=add('div','','',null,three);face(q,x);add('small',['🥇','🥈','🥉'][i]+' '+q.name,'',null,x);add('small','🪙 '+bn(coins(q)),'',null,x)});
+ add('p','❤️❤️❤️ ৩টা সুযোগ • ⏱️ ১৫ সেকেন্ড');
+ const grid=add('div','','grid');
+ cats.forEach((c,i)=>{const g=(p.run||{})[i];const t=add('button',c,'c'+i+(i===4?' wide':''),()=>play(i),grid);if(g)add('small','চালিয়ে যান • প্রশ্ন '+bn(g.n+1),'',null,t)});
+ const box=add('div','','box');add('h3','⚙️ অ্যাকাউন্ট','',null,box);
+ if(save.players.length>1){add('p','যে খেলবে, তার ছবিতে চাপুন','',null,box);const s=add('div','','pick',null,box);save.players.forEach((q,i)=>{const x=add('div','',i===save.cur?'on':'',()=>{save.cur=i;store();home()},s);face(q,x);add('small',q.name,'',null,x)})}
+ add('button','➕ নতুন খেলোয়াড়','act',players,box);
+ add('button','📷 আমার ছবি বদলান','act',()=>needPhoto(),box);
+ let sure=false;const del=add('button','🗑️ '+p.name+'-কে মুছে ফেলুন','del',()=>{if(!sure){sure=true;del.textContent='⚠️ নিশ্চিত? মুছতে আবার চাপুন';del.className='no';add('p','সাবধান! '+p.name+'-এর কয়েন, স্কোর আর ছবি সব মুছে যাবে। আর ফেরত আসবে না।','warn',null,box);add('button','না, থাক','act',home,box);return}
+  save.players.splice(save.cur,1);save.cur=0;store();home()},box)}
+function needPhoto(){clear();add('h1',me().name);add('p','📷 আপনার ছবি দিন');photoInput(d=>{me().photo=d;store();home()});if(me().photo)add('button','ফিরে যান','',home);if(save.players.length>1)add('button','অন্য খেলোয়াড়','',players)}
+function board(){clear();add('h1','🏆 সেরা খেলোয়াড়');ranked().forEach((p,i)=>{const d=add('div','','row',()=>profile(p));add('b',bn(i+1),'',null,d);face(p,d);add('span',p.name,'',null,d);add('b','🪙 '+bn(coins(p)),'',null,d)});add('button','হোমে যান','main',home)}
+function profile(p){clear();const d=add('div','','view');face(p,d);add('h1',p.name,'',null,d);add('button','ফিরে যান','main',board)}
+function players(){clear();add('h1','কে খেলবেন?');save.players.forEach((p,i)=>{const d=add('div','','row',()=>{save.cur=i;store();home()});face(p,d);add('span',p.name,'',null,d)});
+ const name=add('input','');name.type='text';name.placeholder='নতুন নাম লিখুন';name.maxLength=30;
+ add('p','📷 আপনার ছবি দিন (অবশ্যই)');let photo='';const file=photoInput((d,note)=>{photo=d;note.textContent='✅ ছবি যোগ হয়েছে'});
+ add('button','যোগ করুন ও খেলুন','main',()=>{const n=name.value.trim();if(!n){name.focus();return}if(!photo){file.note.textContent='⚠️ আগে একটা ছবি দিন';return}save.players.push({name:n,photo,best:0,coins:0});save.cur=save.players.length-1;store();home()})}
+function play(c){const p=me();p.run=p.run||{};const g=p.run[c]||{n:0,score:0,lives:3,list:c!==3?deck(c):[],from:(p.from||0)};
+ function ask(){clear();const n=g.n+1;let{score,lives}=g;if(c!==3&&!g.list.length)g.list=deck(c);
+  const[q,right,...wrong]=c!==3?g.list[0]:math(n+(g.from||0));p.run[c]=g;store();
+  const top=add('div','','top');add('span','❤️'.repeat(lives)+'🖤'.repeat(3-lives),'',null,top);add('span','প্রশ্ন '+bn(n)+' • স্কোর '+bn(score),'',null,top);
+  const info=()=>'🪙 '+bn(coins(p))+' • আপনি '+bn(rank(p))+' নম্বরে',stat=add('p',info()),sec=add('div',bn(15),'time'),bar=add('div','','bar'),fill=add('div','','',null,bar);add('div',q,'q');
+  let done=false,end=0;
+  const ag=add('div','','grid'),btns=mix([right,...wrong]).map(o=>add('button',o,'',function(){answer(this)},ag));
+  function answer(b){if(done)return;done=true;stop();const good=b&&b.textContent===right&&(!end||Date.now()<=end);
+   sound(good);if(!good)shake();g.n=n;if(c!==3){p.seen=p.seen||{};(p.seen[c]=p.seen[c]||[]).push(q);g.list.shift()}else if(good)p.from=Math.min(30,(p.from||0)+1);
+   if(good){score++;p.coins=coins(p)+1;stat.textContent=info();b.className='ok';if(score>(p.best||0))p.best=score}
+   else{lives--;if(b)b.className='no';else sec.textContent='⏰ সময় শেষ';btns.find(x=>x.textContent===right).className='ok';top.firstChild.textContent='❤️'.repeat(lives)+'🖤'.repeat(3-lives)}
+   g.score=score;g.lives=lives;if(!lives)delete p.run[c];store();
+   wait=setTimeout(()=>g.lives?ask():over(g.score),good?800:1800)}
+  let last=15;const tick=()=>{const left=Math.max(0,end-Date.now());const sn=Math.ceil(left/1000);sec.textContent=bn(sn);if(sn!==last&&sn){last=sn;ticktock(sn)}fill.style.width=left/150+'%';if(!left)answer(null)};
+  const start=()=>{if(done||end)return;end=Date.now()+15000;tick();timer=setInterval(tick,100)};
+  const text=[q,...btns.map(x=>x.textContent)].map(spoken).join('। ')+'।';
+  add('button','🔁 আবার শুনুন','',()=>{if(done)return;if(save.mute)return alert('আগে শব্দ চালু করুন।');if(!hasBn())return alert('এই ফোনে বাংলা কণ্ঠ পাওয়া যায়নি।');say(text,start)});
+  const m=add('button',save.mute?'🔇 শব্দ বন্ধ':'🔊 শব্দ চালু','',()=>{save.mute=!save.mute;store();if(save.mute){hush();start()}m.textContent=save.mute?'🔇 শব্দ বন্ধ':'🔊 শব্দ চালু'});add('button','⏸️ থামুন (পরে এখান থেকেই খেলবেন)','',home);say(text,start)}
+ function over(score){clear();add('h1','💔 খেলা শেষ');add('p','আপনার স্কোর: '+bn(score),'q');add('p','সেরা: '+bn(me().best||0));add('button','🔁 আবার খেলুন (নতুন প্রশ্ন)','main',()=>play(c));add('button','হোমে যান','',home)}
+ ask()}
+home();
+</script><script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js')</script></body></html>
