@@ -50,7 +50,7 @@ h1{background:none;-webkit-background-clip:border-box;background-clip:border-box
 .box button.del{background:#b91c1c;color:#fff;border-radius:14px;font-size:14px;margin-top:16px}
 .box button.del.no{background:#dc2626;outline:3px solid #fde047}.box .warn{color:#7f1d1d;background:#fff;border-radius:10px;padding:8px;font-size:14px}
 .box input[type=file]{border-color:#b4233c}.box .pick .on img,.box .pick .on .av{border-color:#c2410c}
-.q{position:relative;padding-bottom:58px!important}button.mic{position:absolute;right:10px;bottom:8px;width:52px!important;height:52px;min-height:0;margin:0!important;padding:0!important;border-radius:50%!important;background:#f59e0b!important;font-size:26px;line-height:52px;text-align:center}
+.q button.mic{display:block;width:auto!important;min-height:0;margin:14px auto 0!important;padding:8px 18px!important;border:0;border-radius:999px!important;background:linear-gradient(135deg,#fbbf24,#f97316)!important;color:#4a0d22!important;font-size:15px!important;font-weight:700;line-height:1.4;box-shadow:0 3px 8px #0003}
 </style><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#9f1239"><link rel="icon" href="icon-192.png"></head><body><main id="app"></main><footer>by YTY10 Gaming</footer>
 <script>
 const app=document.getElementById('app'),bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
@@ -298,7 +298,7 @@ function play(c){const p=me();p.run=p.run||{};const g=p.run[c]||{n:0,score:0,liv
   let last=15;const tick=()=>{const left=Math.max(0,end-Date.now());const sn=Math.ceil(left/1000);sec.textContent=bn(sn);if(sn!==last&&sn){last=sn;ticktock(sn)}fill.style.width=left/150+'%';if(!left)answer(null)};
   const start=()=>{if(done||end)return;end=Date.now()+15000;tick();timer=setInterval(tick,100)};
   const text=[q,...btns.map(x=>x.textContent)].map(spoken).join('। ')+'।';
-  const mic=add('button','🎤','mic',()=>{if(done)return;if(save.mute)return alert('আগে শব্দ চালু করুন।');if(!hasBn())return alert('এই ফোনে বাংলা কণ্ঠ পাওয়া যায়নি।');say(text,start)},qbox);mic.setAttribute('aria-label','প্রশ্ন শুনুন');
+  const mic=add('button','🎤 পড়াটা আবার শুনুন','mic',()=>{if(done)return;if(save.mute)return alert('আগে শব্দ চালু করুন।');if(!hasBn())return alert('এই ফোনে বাংলা কণ্ঠ পাওয়া যায়নি।');say(text,start)},qbox);mic.setAttribute('aria-label','প্রশ্ন শুনুন');
   const m=add('button',save.mute?'🔇 শব্দ বন্ধ':'🔊 শব্দ চালু','',()=>{save.mute=!save.mute;store();if(save.mute){hush();start()}m.textContent=save.mute?'🔇 শব্দ বন্ধ':'🔊 শব্দ চালু'});add('button','⏸️ থামুন (পরে এখান থেকেই খেলবেন)','',home);say(text,start)}
  function over(score){clear();add('h1','💔 খেলা শেষ');add('p','আপনার স্কোর: '+bn(score),'q');add('p','সেরা: '+bn(me().best||0));add('button','🔁 আবার খেলুন (নতুন প্রশ্ন)','main',()=>play(c));add('button','হোমে যান','',home)}
  ask()}
