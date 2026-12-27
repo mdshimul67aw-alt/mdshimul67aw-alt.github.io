@@ -50,6 +50,7 @@ h1{background:none;-webkit-background-clip:border-box;background-clip:border-box
 .box button.del{background:#b91c1c;color:#fff;border-radius:14px;font-size:14px;margin-top:16px}
 .box button.del.no{background:#dc2626;outline:3px solid #fde047}.box .warn{color:#7f1d1d;background:#fff;border-radius:10px;padding:8px;font-size:14px}
 .box input[type=file]{border-color:#b4233c}.box .pick .on img,.box .pick .on .av{border-color:#c2410c}
+.q{position:relative;padding-bottom:58px!important}button.mic{position:absolute;right:10px;bottom:8px;width:52px!important;height:52px;min-height:0;margin:0!important;padding:0!important;border-radius:50%!important;background:#f59e0b!important;font-size:26px;line-height:52px;text-align:center}
 </style><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#9f1239"><link rel="icon" href="icon-192.png"></head><body><main id="app"></main><footer>by YTY10 Gaming</footer>
 <script>
 const app=document.getElementById('app'),bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
@@ -238,7 +239,20 @@ function sound(good){try{if(save.mute)return;
 function ticktock(n){try{if(save.mute||!ac||document.hidden)return;tone('square',n%2?1800:1200,n%2?900:600,0,.04)}catch(e){}}
 function shake(){app.classList.remove('shake');void app.offsetWidth;app.classList.add('shake');try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){}}
 document.addEventListener('pointerdown',wake);
-const stop=()=>{clearInterval(timer);clearTimeout(wait)};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}});
+// প্রশ্ন ও উত্তরগুলো পড়ে শোনানো (কোনটা সঠিক তা বলে না)
+let utter=null,sid=0,guard=null;
+const synth=()=>window.speechSynthesis&&window.SpeechSynthesisUtterance?window.speechSynthesis:null;
+function hasBn(){const s=synth();if(!s)return false;const v=s.getVoices();return !v.length||v.some(x=>/^bn/i.test(x.lang))}
+const spoken=t=>String(t).replace(/\+/g,' যোগ ').replace(/−/g,' বিয়োগ ').replace(/×/g,' গুণ ').replace(/÷/g,' ভাগ ').replace(/=\s*\?/g,' সমান কত?');
+function hush(){sid++;clearTimeout(guard);try{synth()&&synth().cancel()}catch(e){}}
+function say(text,done){hush();const id=sid;let over=false;const end=()=>{if(over||id!==sid)return;over=true;clearTimeout(guard);done&&done()};
+ if(save.mute||!hasBn())return end();
+ try{utter=new SpeechSynthesisUtterance(text);utter.lang='bn-BD';utter.rate=.95;const v=synth().getVoices().find(x=>/^bn/i.test(x.lang));if(v)utter.voice=v;
+  utter.onstart=()=>{if(id!==sid)return;clearTimeout(guard);guard=setTimeout(end,25000)};utter.onend=end;utter.onerror=end;
+  guard=setTimeout(end,2500);synth().speak(utter)}catch(e){end()}}
+try{synth()&&synth().getVoices()}catch(e){}
+const stop=()=>{clearInterval(timer);clearTimeout(wait);hush()};
 function add(tag,text,cls,fn,parent){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;if(fn)e.onclick=fn;(parent||app).appendChild(e);return e}
 function clear(){stop();app.innerHTML='';window.scrollTo(0,0)}
 function face(p,box){const e=document.createElement(p.photo?'img':'div');if(p.photo)e.src=p.photo;else{e.className='av';e.textContent='👤'}box.appendChild(e)}
@@ -272,17 +286,20 @@ function play(c){const p=me();p.run=p.run||{};const g=p.run[c]||{n:0,score:0,liv
  function ask(){clear();const n=g.n+1;let{score,lives}=g;if(c!==3&&!g.list.length)g.list=deck(c);
   const[q,right,...wrong]=c!==3?g.list[0]:math(n+(g.from||0));p.run[c]=g;store();
   const top=add('div','','top');add('span','❤️'.repeat(lives)+'🖤'.repeat(3-lives),'',null,top);add('span','প্রশ্ন '+bn(n)+' • স্কোর '+bn(score),'',null,top);
-  const info=()=>'🪙 '+bn(coins(p))+' • আপনি '+bn(rank(p))+' নম্বরে',stat=add('p',info()),sec=add('div',bn(15),'time'),bar=add('div','','bar'),fill=add('div','','',null,bar);add('div',q,'q');
-  let done=false;const end=Date.now()+15000;
+  const info=()=>'🪙 '+bn(coins(p))+' • আপনি '+bn(rank(p))+' নম্বরে',stat=add('p',info()),sec=add('div',bn(15),'time'),bar=add('div','','bar'),fill=add('div','','',null,bar);qbox=add('div',q,'q');
+  let done=false,end=0;
   const ag=add('div','','grid'),btns=mix([right,...wrong]).map(o=>add('button',o,'',function(){answer(this)},ag));
-  function answer(b){if(done)return;done=true;stop();const good=b&&b.textContent===right&&Date.now()<=end;
+  function answer(b){if(done)return;done=true;stop();const good=b&&b.textContent===right&&(!end||Date.now()<=end);
    sound(good);if(!good)shake();g.n=n;if(c!==3){p.seen=p.seen||{};(p.seen[c]=p.seen[c]||[]).push(q);g.list.shift()}else if(good)p.from=Math.min(30,(p.from||0)+1);
    if(good){score++;p.coins=coins(p)+1;stat.textContent=info();b.className='ok';if(score>(p.best||0))p.best=score}
    else{lives--;if(b)b.className='no';else sec.textContent='⏰ সময় শেষ';btns.find(x=>x.textContent===right).className='ok';top.firstChild.textContent='❤️'.repeat(lives)+'🖤'.repeat(3-lives)}
    g.score=score;g.lives=lives;if(!lives)delete p.run[c];store();
    wait=setTimeout(()=>g.lives?ask():over(g.score),good?800:1800)}
   let last=15;const tick=()=>{const left=Math.max(0,end-Date.now());const sn=Math.ceil(left/1000);sec.textContent=bn(sn);if(sn!==last&&sn){last=sn;ticktock(sn)}fill.style.width=left/150+'%';if(!left)answer(null)};
-  tick();timer=setInterval(tick,100);const m=add('button',save.mute?'🔇 শব্দ বন্ধ':'🔊 শব্দ চালু','',()=>{save.mute=!save.mute;store();m.textContent=save.mute?'🔇 শব্দ বন্ধ':'🔊 শব্দ চালু'});add('button','⏸️ থামুন (পরে এখান থেকেই খেলবেন)','',home)}
+  const start=()=>{if(done||end)return;end=Date.now()+15000;tick();timer=setInterval(tick,100)};
+  const text=[q,...btns.map(x=>x.textContent)].map(spoken).join('। ')+'।';
+  const mic=add('button','🎤','mic',()=>{if(done)return;if(save.mute)return alert('আগে শব্দ চালু করুন।');if(!hasBn())return alert('এই ফোনে বাংলা কণ্ঠ পাওয়া যায়নি।');say(text,start)},qbox);mic.setAttribute('aria-label','প্রশ্ন শুনুন');
+  const m=add('button',save.mute?'🔇 শব্দ বন্ধ':'🔊 শব্দ চালু','',()=>{save.mute=!save.mute;store();if(save.mute){hush();start()}m.textContent=save.mute?'🔇 শব্দ বন্ধ':'🔊 শব্দ চালু'});add('button','⏸️ থামুন (পরে এখান থেকেই খেলবেন)','',home);say(text,start)}
  function over(score){clear();add('h1','💔 খেলা শেষ');add('p','আপনার স্কোর: '+bn(score),'q');add('p','সেরা: '+bn(me().best||0));add('button','🔁 আবার খেলুন (নতুন প্রশ্ন)','main',()=>play(c));add('button','হোমে যান','',home)}
  ask()}
 home();
