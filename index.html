@@ -54,6 +54,7 @@ h1{background:none;-webkit-background-clip:border-box;background-clip:border-box
 select.sel{display:block;width:100%;padding:14px;border:0;border-radius:14px;background:#fff;color:#1f1b4b;font-size:18px;margin:0 0 6px}
 .robots{display:flex;gap:12px;justify-content:center;margin:0 0 8px}.robots img{width:30%;max-width:104px;height:auto!important;aspect-ratio:1/1;border-radius:50%;border:4px solid transparent;box-sizing:border-box}.robots img.on{border-color:#ffd54f;transform:scale(1.08)}
 .news{background:linear-gradient(135deg,#ffd54f,#ffb300);color:#3b0a22;border-radius:16px;padding:10px 12px;margin:0 0 4px;text-align:center}.news b{display:block;font-size:17px}.news p{margin:4px 0;font-size:14px;color:#3b0a22}.news small{display:block;font-size:12px;color:#3b0a22}
+.plink{display:block;text-align:center;padding:12px;margin:8px 0;border-radius:14px;background:#fff;color:#7c1037;font-weight:700;text-decoration:none}
 </style><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#9f1239"><link rel="icon" href="icon-192.png"></head><body><main id="app"></main><footer>by YTY10 Gaming</footer>
 <script>
 const app=document.getElementById('app'),bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
@@ -300,7 +301,7 @@ const stamp=p=>[p.name,seasonCoins(p),season(),p.best||0,reached(p),(p.photo||''
 function shrink(src){return new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=160;const m=Math.min(im.width,im.height);c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,160,160);ok(c.toDataURL('image/jpeg',.7))};im.onerror=no;im.src=src})}
 async function flush(){if(busy)return queueSync();busy=true;lastErr='';
  try{for(const a of [...(save.gone||[])]){try{await req(DB+'/'+a.uid,{method:'DELETE',headers:{Authorization:'Bearer '+await token(a)}})}catch(e){if(!/^4/.test(e.message)){lastErr='মোছা '+e.message;continue}}save.gone=save.gone.filter(x=>x.uid!==a.uid);online=online.filter(o=>o.uid!==a.uid);keep();store()}
-  for(const p of save.players){if(!p.share||!p.photo)continue;const now=stamp(p);if(p.sent===now)continue;
+  for(const p of save.players){if(!p.share||!p.photo||!p.agreed)continue;const now=stamp(p);if(p.sent===now)continue;
    let step='ছবি';
    try{const int=n=>({integerValue:String(Math.round(n)||0)}),photo=await shrink(p.photo);
     for(let tryNo=0;;tryNo++){try{
@@ -310,7 +311,7 @@ async function flush(){if(busy)return queueSync();busy=true;lastErr='';
      catch(e){if(tryNo||!/^(400|401|403)$/.test(e.message))throw e;delete tokens[p.auth&&p.auth.uid];delete p.auth}}}
    catch(e){lastErr=step+' '+e.message}}
  }finally{busy=false}}
-function queueSync(){clearTimeout(syncT);const todo=save.players.filter(p=>p.share&&p.photo&&p.sent!==stamp(p));if((save.gone||[]).length||todo.length)syncT=setTimeout(flush,(save.gone||[]).length||todo.some(p=>!p.sent)?1500:20000)}
+function queueSync(){clearTimeout(syncT);const todo=save.players.filter(p=>p.share&&p.agreed&&p.photo&&p.sent!==stamp(p));if((save.gone||[]).length||todo.length)syncT=setTimeout(flush,(save.gone||[]).length||todo.some(p=>!p.sent)?1500:20000)}
 async function load(again,age){queueSync();if(Date.now()-loadedAt<age)return;loadedAt=Date.now();const at=screen;
  try{await flush();const j=await req(DB+'?pageSize='+PAGE+'&orderBy=coins%20desc');
   online=(j.documents||[]).map(entry);next=online.some(o=>o.s<season())?'':j.nextPageToken||'';netOk=true;keep();
@@ -319,7 +320,7 @@ async function load(again,age){queueSync();if(Date.now()-loadedAt<age)return;loa
  if(at===screen)again()}
 const entry=d=>{const f=d.fields||{},v=k=>+(f[k]&&f[k].integerValue)||0,ph=(f.photo&&f.photo.stringValue)||'';return{uid:d.name.split('/').pop(),name:String((f.name&&f.name.stringValue)||'').slice(0,40),photo:ph.startsWith('data:image/')?ph:'',coins:v('coins')%1e7,s:Math.floor(v('coins')/1e7),best:v('best'),reached:v('reached')}};
 async function more(){try{const j=await req(DB+'?pageSize='+PAGE+'&orderBy=coins%20desc&pageToken='+encodeURIComponent(next));online=online.concat((j.documents||[]).map(entry));next=j.nextPageToken||'';loadedAt=Date.now();keep();const y=window.scrollY;board();window.scrollTo(0,y)}catch(e){alert('ইন্টারনেট দেখে আবার চেষ্টা করুন।')}}
-function everyone(){const mine=[...save.players.map(p=>p.auth&&p.auth.uid),...(save.gone||[]).map(a=>a.uid)];return[...save.players,...online.filter(o=>!mine.includes(o.uid)&&(o.s||0)===season())]}
+function everyone(){const mine=[...save.players.map(p=>p.auth&&p.auth.uid),...(save.gone||[]).map(a=>a.uid)];return[...save.players,...online.filter(o=>!mine.includes(o.uid)&&!(save.blocked||[]).includes(o.uid)&&(o.s||0)===season())]}
 window.addEventListener('online',()=>queueSync());
 const coins=p=>p.coins??p.best??0;
 const ranked=()=>everyone().sort((a,b)=>pts(b)-pts(a)||(b.best||0)-(a.best||0));
@@ -366,7 +367,13 @@ function area(){clear();const p=me();add('h1','📍 আপনার এলাক
   if(ds.value!==p.dist||ts.value!==p.thana){if(p.run)delete p.run[4]}p.dist=ds.value;p.thana=ts.value;p.share=true;p.sent='';save.gone=(save.gone||[]).filter(a=>!p.auth||a.uid!==p.auth.uid);loadedAt=0;store();home()});
  if(p.dist&&p.share!==false)add('button','ফিরে যান','',home)}
 const FLAG='<svg class="flag" viewBox="0 0 40 56" aria-label="বাংলাদেশের পতাকা"><rect x="3" y="4" width="3" height="52" rx="1.5" fill="#8d6e63"/><circle cx="4.5" cy="4" r="3.5" fill="#f9a825"/><g class="wave"><path d="M6 7C14 3 22 11 36 7V25C22 29 14 21 6 25Z" fill="#006a4e"/><circle cx="19.5" cy="16" r="6" fill="#f42a41"/></g></svg>';
-function home(){if(!me()||!me().photo)return me()?needPhoto():players();if(!me().dist||me().share===false)return area();clear();add('h1','Shimul Quiz Game');
+const MAIL='mbshimul277@gmail.com';
+const link=(text,href,cls,parent)=>{const a=add('a',text,cls,null,parent);a.href=href;return a};
+function terms(){const p=me();clear();add('h1','📜 ব্যবহারের শর্ত');
+ ['✅ নিজের বা অনুমতি আছে এমন ছবি দেব, অথবা রোবট নেব।','🚫 অশ্লীল, অপমানজনক বা অন্যের ছবি ও নাম দেব না।','🌐 আমার নাম, ছবি ও স্কোর সবাই দেখতে পাবে।','🗑️ শর্ত ভাঙলে আমার নাম তালিকা থেকে মুছে দেওয়া হবে।'].forEach(t=>add('p',t));
+ link('📄 গোপনীয়তা নীতি পড়ুন','privacy.html','plink');
+ add('button','আমি মানছি','main',()=>{p.agreed=1;store();home()});if(save.players.length>1)add('button','অন্য খেলোয়াড়','',players)}
+function home(){if(!me()||!me().photo)return me()?needPhoto():players();if(!me().dist||me().share===false)return area();if(!me().agreed)return terms();clear();add('h1','Shimul Quiz Game');
  {const n=add('div','','news');add('b','🏆 প্রতি ২ মাসে নতুন প্রতিযোগিতা!','',null,n);add('p','সবার র‍্যাংকের কয়েন আবার ০ থেকে শুরু। এবার আপনিও হতে পারেন ১ নম্বর!','',null,n);add('small','📅 এবারের শেষ: '+seasonEnd()+' • পকেটের কয়েন ও ধাপ থাকবে','',null,n)}
  const p=me();
  const d=add('div','','bubble');face(p,d);const info=add('div','','',null,d);d.insertAdjacentHTML('beforeend',FLAG);add('b',p.name,'',null,info);add('p','🏆 '+bn(seasonCoins(p))+' কয়েন • স্থান: '+rank(p)+' নম্বর','',null,info);add('p','👛 পকেটে: '+bn(wallet(p))+' কয়েন','',null,info);add('p','একবারে সর্বোচ্চ: '+bn(p.best||0),'',null,info);
@@ -381,6 +388,8 @@ function home(){if(!me()||!me().photo)return me()?needPhoto():players();if(!me()
  add('button','➕ নতুন খেলোয়াড়','act',players,box);
  add('button','📷 আমার ছবি বদলান','act',()=>needPhoto(),box);
  add('button','📍 এলাকা পরিবর্তন ('+p.dist+', '+p.thana+')','act',area,box);
+ if((save.blocked||[]).length)add('button','🚫 ব্লক করা '+bn(save.blocked.length)+' জনকে আবার দেখান','act',()=>{save.blocked=[];store();home()},box);
+ link('📄 গোপনীয়তা নীতি ও শর্ত','privacy.html','plink',box);
  let sure=false;const del=add('button','🗑️ '+p.name+'-কে মুছে ফেলুন','del',()=>{if(!sure){sure=true;del.textContent='⚠️ নিশ্চিত? মুছতে আবার চাপুন';del.className='no';add('p','সাবধান! '+p.name+'-এর কয়েন, স্কোর আর ছবি সব মুছে যাবে। আর ফেরত আসবে না।','warn',null,box);add('button','না, থাক','act',home,box);return}
   if(p.auth)(save.gone=save.gone||[]).push(p.auth);loadedAt=0;save.players.splice(save.cur,1);save.cur=0;store();home()},box);
  load(home,600000)}
@@ -390,7 +399,10 @@ function board(){clear();add('h1','🏆 সেরা খেলোয়াড়
  ranked().forEach((p,i)=>{const d=add('div','','row',()=>profile(p));add('b',bn(i+1),'',null,d);face(p,d);const n=add('span','','',null,d);add('div',p.name,'',null,n);add('small',progress(p),'',null,n);add('b','🏆 '+bn(pts(p)),'',null,d)});if(next)add('button','⬇️ আরও দেখুন','',more);
  const m=me();if(lastErr&&m.sent!==stamp(m))add('p','⏳ '+m.name+'-এর নতুন তথ্য এখনো অনলাইনে যায়নি।'+(lastErr?' (সমস্যা: '+lastErr+')':''));
  add('button','হোমে যান','main',home);load(board,60000)}
-function profile(p,back=board){clear();const d=add('div','','view');face(p,d);add('h1',p.name,'',null,d);add('p','🏆 '+bn(pts(p))+' কয়েন • '+progress(p),'',null,d);add('button','ফিরে যান','main',back)}
+function profile(p,back=board){clear();const d=add('div','','view');face(p,d);add('h1',p.name,'',null,d);add('p','🏆 '+bn(pts(p))+' কয়েন • '+progress(p),'',null,d);if(p.uid){link('🚩 রিপোর্ট করুন','mailto:'+MAIL+'?subject='+encodeURIComponent('Shimul Quiz Game রিপোর্ট')+'&body='+encodeURIComponent('খেলোয়াড়ের নাম: '+p.name+'\nআইডি: '+p.uid+'\nকী সমস্যা: '),'plink');
+  add('p','ইমেইল না খুললে লিখে পাঠান: '+MAIL);
+  add('button','🚫 ব্লক করুন','',()=>{(save.blocked=save.blocked||[]).push(p.uid);store();back()})}
+ add('button','ফিরে যান','main',back)}
 function players(){clear();add('h1','কে খেলবেন?');save.players.forEach((p,i)=>{const d=add('div','','row',()=>{save.cur=i;store();home()});face(p,d);add('span',p.name,'',null,d)});
  const name=add('input','');name.type='text';name.placeholder='নতুন নাম লিখুন';name.maxLength=30;
  add('p','📷 আপনার ছবি দিন, অথবা নিচের একটা রোবট বাছুন');let photo='',bots=[];const file=photoInput((d,note)=>{photo=d;bots.forEach(b=>b.className='');note.textContent='✅ ছবি যোগ হয়েছে'});
